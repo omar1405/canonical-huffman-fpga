@@ -1,0 +1,8 @@
+rtl/prefix_sum.v
+rtl/barrel_merge.v
+rtl/sync_fifo.v
+rtl/word_serializer.v
+rtl/bit_packer.v
+rtl/huff_code_ram.v
+rtl/huff_encoder.v
+rtl/huff_decoder.v
