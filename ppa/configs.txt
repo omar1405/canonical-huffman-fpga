@@ -8,3 +8,5 @@ enc_n4_max15 huff_encoder 2.5 N=4,W=64,MAXLEN=15
 dec_w16 huff_decoder 2.5 W=16
 dec_w64 huff_decoder 2.5 W=64
 dec_w64_max15 huff_decoder 2.5 W=64,MAXLEN=15
+dec_multi_n4_w64 huff_decoder_multi 2.5 STREAMS=4,W=64
+dec_multi_n8_w64 huff_decoder_multi 2.5 STREAMS=8,W=64

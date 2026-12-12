@@ -4,7 +4,7 @@
 ![Verilog-2005](https://img.shields.io/badge/Verilog-2005-257de0)
 ![MIT](https://img.shields.io/badge/license-MIT-green)
 
-A parameterized canonical Huffman codec with a parallel encoder, a single-stream decoder, and a bit-exact Python reference. The software builds optimal length-limited tables with package-merge and supports byte-file round trips and independent round-robin streams.
+A parameterized canonical Huffman codec with a parallel encoder, a single-stream decoder, a multi-stream decoder that returns several symbols per clock, and a bit-exact Python reference. The software builds optimal length-limited tables with package-merge and supports byte-file round trips and independent round-robin streams.
 
 ![Parallel lookup and packing architecture](docs/img/encoder.png)
 
@@ -49,6 +49,22 @@ The single-stream decoder maintains a `W + MAXLEN`-bit reservoir. Parallel canon
 
 An invalid prefix, truncated code or malformed bit count drains through the input's final word, then emits a symbol-less terminal beat with `m_error` asserted. The receiver discards the failed block. Reload tables only between blocks, when `cfg_ready` is high. Use the encoder table and decoder tables generated from the same set of lengths.
 
+## Multi-stream decoder
+
+A Huffman decoder cannot start a code before it knows where the preceding code ends, so one bitstream gives at most one symbol per clock. `huff_decoder_multi` removes that limit with the encoder's help: the encoder deals the symbols round-robin over `STREAMS` independent bitstreams (`encode_striped` in the Python model, or one `huff_encoder` per stream), and the decoder runs one `huff_decoder` per stream and puts the symbols back in order.
+
+| Signals | Meaning |
+|---|---|
+| `cfg_*` | The same table port as `huff_decoder`. One write loads every stream. `cfg_ready` is high when no stream has a block open. |
+| `s_valid`, `s_ready`, `s_data`, `s_bits`, `s_last` | One input port per stream, packed side by side: stream `i` uses bit `i` of the one-bit signals, `s_data[i*W +: W]` and `s_bits[i*$clog2(W+1) +: $clog2(W+1)]`. Each stream has its own handshake. |
+| `m_valid`, `m_ready`, `m_symbols`, `m_keep`, `m_last`, `m_error` | One beat carries up to `STREAMS` symbols. Lane 0 comes first. `m_keep` marks the lanes that hold a symbol, and the other lanes are zero. Every beat but the last has all lanes kept. An empty block gives one beat with `m_keep = 0` and `m_last`. |
+
+Symbol `k` of a block belongs to stream `k mod STREAMS`, so stream `i` holds one symbol more than stream `i+1` or the same number. `m_error` rises on the beat where a stream reports a decoding error or the streams break that rule, and stays high up to the beat with `m_last`. Discard a block whose last beat has `m_error`. The block after it decodes normally.
+
+A stream can deliver the words of the next block while other streams finish the current one. Load a new table only when `cfg_ready` is high and before any stream receives a word of the block that uses it.
+
+With enough input on every stream and a sink that is always ready, the decoder returns `STREAMS` symbols per clock. The regression checks this for 364 consecutive beats with 4, 5 and 8 streams. The streams share only the output handshake.
+
 ## PPA
 
 <!-- PPA-TABLE:BEGIN -->
@@ -63,10 +79,22 @@ An invalid prefix, truncated code or malformed bit count drains through the inpu
 | `dec_w16` | W=16 | 693 (40 as RAM) | 396 | 0.0 | 0 | 270 | 13 |
 | `dec_w64` | W=64 | 978 (40 as RAM) | 446 | 0.0 | 0 | 263 | 15 |
 | `dec_w64_max15` | W=64, MAXLEN=15 | 1,158 (40 as RAM) | 582 | 0.0 | 0 | 229 | 24 |
+| `dec_multi_n4_w64` | STREAMS=4, W=64 | n/a | n/a | n/a | n/a | n/a | n/a |
+| `dec_multi_n8_w64` | STREAMS=8, W=64 | n/a | n/a | n/a | n/a | n/a | n/a |
 
 - **Vivado**: Vivado 2025.2, part `xczu7ev-ffvc1156-2-e` (ZCU104), out-of-context, placed and routed. Fmax is the lowest of three limits: the worst logic path, 1 / (clock period − WNS); the minimum clock period of the cells used, from the pulse-width checks of the timing report (637 MHz for a RAMB36); and the 775 MHz limit of the clock buffer (DS925, speed grade -2), which an out-of-context run does not contain. BRAM counts RAMB36 tiles (a RAMB18 is 0.5).
 - **Dynamic power** is Vivado's vectorless estimate at the constrained clock.
 - n/a means the run is missing or failed. Parsed CSV files are in [`ppa/results/`](ppa/results/).
+
+**Yosys estimates.** The table reports mapped resources before place and route. Physical timing and power require a vendor implementation run.
+
+| Config | Parameters | LUT (est.) | LUT1 / 2 / 3 / 4 / 5 / 6 | FF (est.) | Carry (est.) | BRAM (est.) | DSP (est.) |
+|---|---|--:|--:|--:|--:|--:|--:|
+| `dec_multi_n4_w64` | STREAMS=4, W=64 | 4,337 (256 as RAM) | 308 / 1,050 / 903 / 221 / 1,057 / 542 | 1,789 | 180 | 0.0 | 0 |
+| `dec_multi_n8_w64` | STREAMS=8, W=64 | 8,600 (512 as RAM) | 616 / 2,067 / 1,790 / 455 / 2,030 / 1,130 | 3,577 | 360 | 0.0 | 0 |
+
+- **Yosys**: Yosys 0.70+370, `synth_xilinx -family xcup`, flattened, no I/O buffers. Carry is in CARRY8 units (Yosys maps CARRY4 cells; two make one unit). BRAM counts RAMB36 tiles (a RAMB18 is 0.5).
+- This mapping counts the individual Yosys logic and storage primitives.
 <!-- PPA-TABLE:END -->
 
 All runs used a 2.5 ns clock constraint (400 MHz). The six encoder configurations meet it, from 579 MHz with one lane to 408 MHz with eight. The three decoder configurations do not: they close at 229 to 270 MHz, so constrain the decoder at 4 ns (W=16 or W=64 with 12-bit codes) or 4.5 ns (15-bit codes). The figures are from place and route only; nothing here has run on a board.
@@ -93,7 +121,7 @@ python -m huffman decode packed.bin lengths.json recovered.bin
 
 The encoder regression compares every output word and bit count against the Python model. The decoder regression covers input gaps, downstream stalls, reload, malformed input and partial or empty final beats. An integrated test connects the hardware encoder directly to the hardware decoder and checks 605 output beats.
 
-The RTL supports a single packed stream at the decoder. The file CLI supports round-robin striped streams in software. `scripts/make_figures.py` regenerates the diagrams.
+The multi-stream regression decodes striped blocks of the Python model with 1 to 8 streams, each stream at its own pace, and checks blocks whose streams hold inconsistent symbol counts or a cut code. The file CLI writes the same round-robin striped streams in software. `scripts/make_figures.py` regenerates the diagrams.
 
 ## Source layout
 

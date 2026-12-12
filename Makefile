@@ -14,16 +14,21 @@ lint:
 	$(LINT) -GN=8 -GMAXLEN=15 -GW=128
 	verilator --lint-only -Wall --top-module huff_decoder rtl/huff_decoder.v
 	verilator --lint-only -Wall --top-module huff_decoder -GSYM_W=3 -GMAXLEN=8 -GW=7 rtl/huff_decoder.v
+	verilator --lint-only -Wall --top-module huff_decoder_multi rtl/huff_decoder.v rtl/huff_decoder_multi.v
+	verilator --lint-only -Wall --top-module huff_decoder_multi -GSTREAMS=1 rtl/huff_decoder.v rtl/huff_decoder_multi.v
+	verilator --lint-only -Wall --top-module huff_decoder_multi -GSYM_W=3 -GMAXLEN=8 -GW=7 -GSTREAMS=3 rtl/huff_decoder.v rtl/huff_decoder_multi.v
 
 test: roundtrip
 	$(PY) -m pytest -q tests
 	$(PY) scripts/run_tests.py
 	$(PY) scripts/run_decoder_tests.py
+	$(PY) scripts/run_multi_decoder_tests.py
 
 quick: roundtrip
 	$(PY) -m pytest -q tests
 	$(PY) scripts/run_tests.py --quick
 	$(PY) scripts/run_decoder_tests.py --quick
+	$(PY) scripts/run_multi_decoder_tests.py --quick
 
 roundtrip:
 	mkdir -p build/roundtrip

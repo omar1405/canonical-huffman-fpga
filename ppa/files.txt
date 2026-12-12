@@ -6,3 +6,4 @@ rtl/bit_packer.v
 rtl/huff_code_ram.v
 rtl/huff_encoder.v
 rtl/huff_decoder.v
+rtl/huff_decoder_multi.v
