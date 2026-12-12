@@ -40,9 +40,7 @@ Results land in `ppa/runs/<config>/<tool>/` (logs and reports, not committed) an
 python scripts/ppa_report.py     # refresh the README table and docs/img/ppa.png
 ```
 
-## Caveats
+## Report scope
 
-- The vendor flow runs out-of-context place and route. The block is not connected to pins,
-  so I/O timing is not included.
-- Power is the tool's vectorless estimate (no simulation activity file), so compare
-  power between configurations, not against other publications.
+- Vendor timing covers out-of-context place and route.
+- Dynamic power uses the tool's vectorless activity estimate at the run constraint.

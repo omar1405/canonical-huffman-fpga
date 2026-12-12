@@ -100,16 +100,15 @@ def table():
         f"- **Vivado**: {any_v.get('tool', 'Vivado')}, part `{any_v.get('part', 'xczu7ev-ffvc1156-2-e')}` "
         "(ZCU104), out-of-context, placed and routed. Fmax = 1 / (clock period − WNS), capped by the "
         "clock pulse-width limit. BRAM counts RAMB36 tiles (a RAMB18 is 0.5).",
-        "- **Dynamic power** is Vivado's vectorless estimate at the constrained clock, so compare it "
-        "between configurations, not against measurements.",
+        "- **Dynamic power** is Vivado's vectorless estimate at the constrained clock.",
     ]
     if qua:
         any_q = next(iter(qua.values()), {})
         notes.append(
             f"- **Agilex 3**: {any_q.get('tool', 'Quartus Prime Pro')}, part `{any_q.get('part', 'Agilex 3')}`, "
             "all ports except the clock as virtual pins, restricted Fmax from the timing analyzer.")
-    notes.append("- n/a means the run is missing or failed. Raw tool reports are not committed; the "
-                 "parsed CSV files are in [`ppa/results/`](ppa/results/).")
+    notes.append("- n/a means the run is missing or failed. Parsed CSV files are in "
+                 "[`ppa/results/`](ppa/results/).")
     return "\n".join(rows + notes + yosys_block(viv, qua))
 
 
@@ -123,9 +122,8 @@ def yosys_block(viv, qua):
     any_y = yos[todo[0][0]]
     lines = [
         "",
-        "**Yosys estimate (pre-route).** No vendor result exists yet for the configurations "
-        "below. These are synthesis-only cell counts, with no placement, routing, timing or "
-        "power, so they are estimates and not final PPA.",
+        "**Yosys estimates.** The table reports mapped resources before place and route. "
+        "Physical timing and power require a vendor implementation run.",
         "",
         "| Config | Parameters | LUT (est.) | LUT1 / 2 / 3 / 4 / 5 / 6 | FF (est.) | Carry (est.) "
         "| BRAM (est.) | DSP (est.) |",
@@ -142,9 +140,7 @@ def yosys_block(viv, qua):
         f"- **Yosys**: {any_y.get('tool', 'Yosys')}, `synth_xilinx -family {any_y.get('family', 'xcup')}`, "
         "flattened, no I/O buffers. Carry is in CARRY8 units (Yosys maps CARRY4 cells; two make one "
         "unit). BRAM counts RAMB36 tiles (a RAMB18 is 0.5).",
-        "- Expect differences from the vendor numbers: Vivado packs two small LUTs into one LUT6, "
-        "and absorbs pipeline registers into DSP and block RAM primitives, which Yosys does not do "
-        "for this family.",
+        "- This mapping counts the individual Yosys logic and storage primitives.",
     ]
     return lines
 
