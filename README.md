@@ -54,37 +54,22 @@ An invalid prefix, truncated code or malformed bit count drains through the inpu
 <!-- PPA-TABLE:BEGIN -->
 | Config | Parameters | LUT | FF | BRAM | DSP | Fmax (MHz) | Dynamic power (mW) |
 |---|---|--:|--:|--:|--:|--:|--:|
-| `enc_n1_w64` | N=1, W=64 | n/a | n/a | n/a | n/a | n/a | n/a |
-| `enc_n2_w64` | N=2, W=64 | n/a | n/a | n/a | n/a | n/a | n/a |
-| `enc_n4_w64` | N=4, W=64 | n/a | n/a | n/a | n/a | n/a | n/a |
-| `enc_n8_w64` | N=8, W=64 | n/a | n/a | n/a | n/a | n/a | n/a |
-| `enc_n8_w128` | N=8, W=128 | n/a | n/a | n/a | n/a | n/a | n/a |
-| `enc_n4_max15` | N=4, W=64, MAXLEN=15 | n/a | n/a | n/a | n/a | n/a | n/a |
-| `dec_w16` | W=16 | n/a | n/a | n/a | n/a | n/a | n/a |
-| `dec_w64` | W=64 | n/a | n/a | n/a | n/a | n/a | n/a |
-| `dec_w64_max15` | W=64, MAXLEN=15 | n/a | n/a | n/a | n/a | n/a | n/a |
+| `enc_n1_w64` | N=1, W=64 | 312 (52 as RAM) | 514 | 0.5 | 0 | 579 | 15 |
+| `enc_n2_w64` | N=2, W=64 | 445 (56 as RAM) | 623 | 1.0 | 0 | 498 | 19 |
+| `enc_n4_w64` | N=4, W=64 | 762 (72 as RAM) | 841 | 2.0 | 0 | 485 | 28 |
+| `enc_n8_w64` | N=8, W=64 | 1,511 (100 as RAM) | 1,284 | 4.0 | 0 | 408 | 45 |
+| `enc_n8_w128` | N=8, W=128 | 1,711 (136 as RAM) | 1,610 | 4.0 | 0 | 409 | 53 |
+| `enc_n4_max15` | N=4, W=64, MAXLEN=15 | 860 (80 as RAM) | 922 | 2.0 | 0 | 487 | 32 |
+| `dec_w16` | W=16 | 693 (40 as RAM) | 396 | 0.0 | 0 | 270 | 13 |
+| `dec_w64` | W=64 | 978 (40 as RAM) | 446 | 0.0 | 0 | 263 | 15 |
+| `dec_w64_max15` | W=64, MAXLEN=15 | 1,158 (40 as RAM) | 582 | 0.0 | 0 | 229 | 24 |
 
-- **Vivado**: Vivado, part `xczu7ev-ffvc1156-2-e` (ZCU104), out-of-context, placed and routed. Fmax = 1 / (clock period − WNS), capped by the clock pulse-width limit. BRAM counts RAMB36 tiles (a RAMB18 is 0.5).
+- **Vivado**: Vivado 2025.2, part `xczu7ev-ffvc1156-2-e` (ZCU104), out-of-context, placed and routed. Fmax = 1 / (clock period − WNS), capped by the clock pulse-width limit. BRAM counts RAMB36 tiles (a RAMB18 is 0.5).
 - **Dynamic power** is Vivado's vectorless estimate at the constrained clock.
 - n/a means the run is missing or failed. Parsed CSV files are in [`ppa/results/`](ppa/results/).
-
-**Yosys estimates.** The table reports mapped resources before place and route. Physical timing and power require a vendor implementation run.
-
-| Config | Parameters | LUT (est.) | LUT1 / 2 / 3 / 4 / 5 / 6 | FF (est.) | Carry (est.) | BRAM (est.) | DSP (est.) |
-|---|---|--:|--:|--:|--:|--:|--:|
-| `enc_n1_w64` | N=1, W=64 | 515 (80 as RAM) | 9 / 141 / 116 / 61 / 99 / 9 | 618 | 4 | 0.5 | 0 |
-| `enc_n2_w64` | N=2, W=64 | 664 (80 as RAM) | 11 / 146 / 170 / 95 / 148 / 14 | 703 | 5 | 1.0 | 0 |
-| `enc_n4_w64` | N=4, W=64 | 1,020 (80 as RAM) | 12 / 191 / 316 / 130 / 249 / 42 | 871 | 7 | 2.0 | 0 |
-| `enc_n8_w64` | N=8, W=64 | 2,095 (120 as RAM) | 16 / 298 / 636 / 319 / 570 / 136 | 1,345 | 12 | 4.0 | 0 |
-| `enc_n8_w128` | N=8, W=128 | 2,417 (160 as RAM) | 16 / 419 / 761 / 392 / 566 / 103 | 1,671 | 12 | 4.0 | 0 |
-| `enc_n4_max15` | N=4, W=64, MAXLEN=15 | 1,133 (80 as RAM) | 12 / 183 / 373 / 146 / 285 / 54 | 928 | 7 | 2.0 | 0 |
-| `dec_w16` | W=16 | 732 (64 as RAM) | 75 / 233 / 68 / 52 / 149 / 91 | 396 | 45 | 0.0 | 0 |
-| `dec_w64` | W=64 | 1,092 (64 as RAM) | 77 / 239 / 237 / 60 / 287 / 128 | 446 | 45 | 0.0 | 0 |
-| `dec_w64_max15` | W=64, MAXLEN=15 | 1,293 (64 as RAM) | 118 / 349 / 224 / 110 / 264 / 164 | 581 | 63 | 0.0 | 0 |
-
-- **Yosys**: Yosys 0.70+370, `synth_xilinx -family xcup`, flattened, no I/O buffers. Carry is in CARRY8 units (Yosys maps CARRY4 cells; two make one unit). BRAM counts RAMB36 tiles (a RAMB18 is 0.5).
-- This mapping counts the individual Yosys logic and storage primitives.
 <!-- PPA-TABLE:END -->
+
+All runs used a 2.5 ns clock constraint (400 MHz). The six encoder configurations meet it, from 579 MHz with one lane to 408 MHz with eight. The three decoder configurations do not: they close at 229 to 270 MHz, so constrain the decoder at 4 ns (W=16 or W=64 with 12-bit codes) or 4.5 ns (15-bit codes). The figures are from place and route only; nothing here has run on a board.
 
 ## Run locally
 
