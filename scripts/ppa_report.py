@@ -98,8 +98,11 @@ def table():
     notes = [
         "",
         f"- **Vivado**: {any_v.get('tool', 'Vivado')}, part `{any_v.get('part', 'xczu7ev-ffvc1156-2-e')}` "
-        "(ZCU104), out-of-context, placed and routed. Fmax = 1 / (clock period − WNS), capped by the "
-        "clock pulse-width limit. BRAM counts RAMB36 tiles (a RAMB18 is 0.5).",
+        "(ZCU104), out-of-context, placed and routed. Fmax is the lowest of three limits: the worst logic "
+        "path, 1 / (clock period − WNS); the minimum clock period of the cells used, from the pulse-width "
+        "checks of the timing report (637 MHz for a RAMB36); and the 775 MHz limit of the clock buffer "
+        "(DS925, speed grade -2), which an out-of-context run does not contain. BRAM counts RAMB36 tiles "
+        "(a RAMB18 is 0.5).",
         "- **Dynamic power** is Vivado's vectorless estimate at the constrained clock.",
     ]
     if qua:
