@@ -131,12 +131,16 @@ def quote(path):
     return '"' + pathlib.Path(path).as_posix() + '"'
 
 
-def build_script(files, top, params, flow, family, stat_path, synth_opts=()):
-    """Yosys script for one configuration. flow is 'xilinx' or 'alm'."""
+def build_script(files, top, params, flow, family, stat_name, synth_opts=()):
+    """Yosys script for one configuration. flow is 'xilinx' or 'alm'.
+
+    stat_name is a plain file name in the folder Yosys runs in: `tee` of Yosys
+    0.33 keeps the quotes of a quoted path, so a path with spaces cannot be used.
+    """
     lines = []
     for f in files:
         sv = " -sv" if str(f).endswith(".sv") else ""
-        lines.append(f"read_verilog{sv} {quote(f)}")
+        lines.append(f"read_verilog{sv} {quote(pathlib.Path(f).resolve())}")
     if params:
         sets = " ".join(f"-set {k} {v}" for k, v in params)
         lines.append(f"chparam {sets} {top}")
@@ -145,7 +149,7 @@ def build_script(files, top, params, flow, family, stat_path, synth_opts=()):
                                *synth_opts]))
     else:
         lines.append(" ".join(["synth_intel_alm", "-family", family, "-top", top, *synth_opts]))
-    lines.append(f"tee -o {quote(stat_path)} stat")
+    lines.append(f"tee -o {stat_name} stat")
     return "\n".join(lines) + "\n"
 
 
@@ -234,12 +238,13 @@ def summarise_alm(cells):
 def run_config(exe, files, cfg, flow, family, run_dir, synth_opts, timeout):
     """Synthesize one configuration. Returns (cells, error message or None)."""
     name, top, _clk, params = cfg
+    run_dir = pathlib.Path(run_dir).resolve()
     run_dir.mkdir(parents=True, exist_ok=True)
     stat_path = run_dir / "stat.txt"
     if stat_path.exists():
         stat_path.unlink()
     script = run_dir / "run.ys"
-    script.write_text(build_script(files, top, params, flow, family, stat_path, synth_opts),
+    script.write_text(build_script(files, top, params, flow, family, stat_path.name, synth_opts),
                       encoding="utf-8", newline="\n")
     # A private temporary folder for each run: Yosys hands the logic to ABC
     # through temporary files, and parallel runs must not share them.
@@ -248,7 +253,8 @@ def run_config(exe, files, cfg, flow, family, run_dir, synth_opts, timeout):
     env = dict(os.environ, TMPDIR=str(tmp), TMP=str(tmp), TEMP=str(tmp))
     try:
         p = subprocess.run([exe, "-q", "-l", str(run_dir / "yosys.log"), "-s", str(script)],
-                           capture_output=True, text=True, timeout=timeout, env=env)
+                           capture_output=True, text=True, timeout=timeout, env=env,
+                           cwd=run_dir)
     except subprocess.TimeoutExpired:
         return None, f"timed out after {timeout} s"
     finally:
