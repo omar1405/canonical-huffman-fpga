@@ -35,7 +35,11 @@ module prefix_sum #(
     localparam integer SW = $clog2(N * MAXV + 1);
     localparam integer LV = (N > 1) ? $clog2(N) : 0;    // adder levels
 
+    // Each entry depends only on the one before it. Some Verilator versions treat
+    // the whole array as one signal and report a loop.
+    /* verilator lint_off UNOPTFLAT */
     wire [N*SW-1:0] level_sum [0:LV];
+    /* verilator lint_on UNOPTFLAT */
     genvar lv, i;
     generate
         for (lv = 0; lv <= LV; lv = lv + 1) begin : g_lv
