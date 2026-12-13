@@ -79,25 +79,15 @@ With enough input on every stream and a sink that is always ready, the decoder r
 | `dec_w16` | W=16 | 693 (40 as RAM) | 396 | 0.0 | 0 | 270 | 13 |
 | `dec_w64` | W=64 | 978 (40 as RAM) | 446 | 0.0 | 0 | 263 | 15 |
 | `dec_w64_max15` | W=64, MAXLEN=15 | 1,158 (40 as RAM) | 582 | 0.0 | 0 | 229 | 24 |
-| `dec_multi_n4_w64` | STREAMS=4, W=64 | n/a | n/a | n/a | n/a | n/a | n/a |
-| `dec_multi_n8_w64` | STREAMS=8, W=64 | n/a | n/a | n/a | n/a | n/a | n/a |
+| `dec_multi_n4_w64` | STREAMS=4, W=64 | 3,975 (160 as RAM) | 1,795 | 0.0 | 0 | 241 | 65 |
+| `dec_multi_n8_w64` | STREAMS=8, W=64 | 7,915 (320 as RAM) | 3,579 | 0.0 | 0 | 246 | 122 |
 
 - **Vivado**: Vivado 2025.2, part `xczu7ev-ffvc1156-2-e` (ZCU104), out-of-context, placed and routed. Fmax is the lowest of three limits: the worst logic path, 1 / (clock period − WNS); the minimum clock period of the cells used, from the pulse-width checks of the timing report (637 MHz for a RAMB36); and the 775 MHz limit of the clock buffer (DS925, speed grade -2), which an out-of-context run does not contain. BRAM counts RAMB36 tiles (a RAMB18 is 0.5).
 - **Dynamic power** is Vivado's vectorless estimate at the constrained clock.
 - n/a means the run is missing or failed. Parsed CSV files are in [`ppa/results/`](ppa/results/).
-
-**Yosys estimates.** The table reports mapped resources before place and route. Physical timing and power require a vendor implementation run.
-
-| Config | Parameters | LUT (est.) | LUT1 / 2 / 3 / 4 / 5 / 6 | FF (est.) | Carry (est.) | BRAM (est.) | DSP (est.) |
-|---|---|--:|--:|--:|--:|--:|--:|
-| `dec_multi_n4_w64` | STREAMS=4, W=64 | 4,337 (256 as RAM) | 308 / 1,050 / 903 / 221 / 1,057 / 542 | 1,789 | 180 | 0.0 | 0 |
-| `dec_multi_n8_w64` | STREAMS=8, W=64 | 8,600 (512 as RAM) | 616 / 2,067 / 1,790 / 455 / 2,030 / 1,130 | 3,577 | 360 | 0.0 | 0 |
-
-- **Yosys**: Yosys 0.70+370, `synth_xilinx -family xcup`, flattened, no I/O buffers. Carry is in CARRY8 units (Yosys maps CARRY4 cells; two make one unit). BRAM counts RAMB36 tiles (a RAMB18 is 0.5).
-- This mapping counts the individual Yosys logic and storage primitives.
 <!-- PPA-TABLE:END -->
 
-All runs used a 2.5 ns clock constraint (400 MHz). The six encoder configurations meet it, from 579 MHz with one lane to 408 MHz with eight. The three decoder configurations do not: they close at 229 to 270 MHz, so constrain the decoder at 4 ns (W=16 or W=64 with 12-bit codes) or 4.5 ns (15-bit codes). The figures are from place and route only; nothing here has run on a board.
+All runs used a 2.5 ns clock constraint (400 MHz). The six encoder configurations meet it, from 579 MHz with one lane to 408 MHz with eight. The decoder configurations do not: the single-stream decoders close at 229 to 270 MHz, so constrain the decoder at 4 ns (W=16 or W=64 with 12-bit codes) or 4.5 ns (15-bit codes). The multi-stream decoders close at 241 MHz with four streams and 246 MHz with eight, so use 4.5 ns. At those clocks they return up to 0.96 and 1.97 billion symbols per second. The figures are from place and route only; nothing here has run on a board.
 
 ## Run locally
 
