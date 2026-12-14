@@ -150,17 +150,23 @@ module huff_decoder #(
     end
 
     reg [MAXLEN-1:0] first_code [1:MAXLEN];
-    reg [SYM_W-1:0] first_symbol [1:MAXLEN];
-    reg [SYM_W:0] code_count [1:MAXLEN];
+    // The table is stored in the form the decoder compares with: the codes of one
+    // length are first_code <= code < code_limit, and the symbol index of a code is
+    // code + index_base. Both sums are taken once, when the table is written.
+    reg [COMPARE_W-1:0] code_limit [1:MAXLEN];
+    reg [SYM_W-1:0] index_base [1:MAXLEN];
+    wire [COMPARE_W-1:0] cfg_first_extended;
+    wire [SYM_W-1:0] cfg_first_low;
     wire [COMPARE_W-1:0] prefix [1:MAXLEN];
-    wire [COMPARE_W-1:0] difference [1:MAXLEN];
-    wire [COMPARE_W-1:0] count_extended [1:MAXLEN];
+    wire [SYM_W-1:0] prefix_low [1:MAXLEN];
     wire [SYM_W-1:0] index [1:MAXLEN];
     wire [MAXLEN:1] matched;
     wire [MAXLEN:1] length_bits [0:LEN_W-1];
     wire [MAXLEN:1] index_bits [0:SYM_W-1];
 
     assign match_found = |matched;
+    assign cfg_first_extended = {{(COMPARE_W-MAXLEN){1'b0}}, cfg_first_code};
+    assign cfg_first_low = cfg_first_extended[SYM_W-1:0];
 
     genvar length, bit_idx;
     generate
@@ -168,21 +174,21 @@ module huff_decoder #(
             always @(posedge clk) begin
                 if (rst) begin
                     first_code[length] <= {MAXLEN{1'b0}};
-                    first_symbol[length] <= {SYM_W{1'b0}};
-                    code_count[length] <= {(SYM_W+1){1'b0}};
+                    code_limit[length] <= {COMPARE_W{1'b0}};
+                    index_base[length] <= {SYM_W{1'b0}};
                 end else if (cfg_ready && cfg_len_we && cfg_len == length[LEN_W-1:0]) begin
                     first_code[length] <= cfg_first_code;
-                    first_symbol[length] <= cfg_first_symbol;
-                    code_count[length] <= cfg_count;
+                    code_limit[length] <= cfg_first_extended + {{(COMPARE_W-SYM_W-1){1'b0}}, cfg_count};
+                    index_base[length] <= cfg_first_symbol - cfg_first_low;
                 end
             end
 
             assign prefix[length] = {{(COMPARE_W-length){1'b0}}, reservoir[RES_W-1 -: length]};
-            assign difference[length] = prefix[length] - {{(COMPARE_W-MAXLEN){1'b0}}, first_code[length]};
-            assign count_extended[length] = {{(COMPARE_W-SYM_W-1){1'b0}}, code_count[length]};
-            assign index[length] = first_symbol[length] + difference[length][SYM_W-1:0];
+            assign prefix_low[length] = prefix[length][SYM_W-1:0];
+            assign index[length] = index_base[length] + prefix_low[length];
             assign matched[length] = (buffered_bits >= length[COUNT_W-1:0])
-                                     && (difference[length] < count_extended[length]);
+                                     && (prefix[length] >= {{(COMPARE_W-MAXLEN){1'b0}}, first_code[length]})
+                                     && (prefix[length] < code_limit[length]);
         end
 
         // A prefix code has at most one matching length. Reduce the

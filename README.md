@@ -76,18 +76,18 @@ With enough input on every stream and a sink that is always ready, the decoder r
 | `enc_n8_w64` | N=8, W=64 | 1,511 (100 as RAM) | 1,284 | 4.0 | 0 | 408 | 45 |
 | `enc_n8_w128` | N=8, W=128 | 1,711 (136 as RAM) | 1,610 | 4.0 | 0 | 409 | 53 |
 | `enc_n4_max15` | N=4, W=64, MAXLEN=15 | 860 (80 as RAM) | 922 | 2.0 | 0 | 487 | 32 |
-| `dec_w16` | W=16 | 693 (40 as RAM) | 396 | 0.0 | 0 | 270 | 13 |
-| `dec_w64` | W=64 | 978 (40 as RAM) | 446 | 0.0 | 0 | 263 | 15 |
-| `dec_w64_max15` | W=64, MAXLEN=15 | 1,158 (40 as RAM) | 582 | 0.0 | 0 | 229 | 24 |
-| `dec_multi_n4_w64` | STREAMS=4, W=64 | 3,975 (160 as RAM) | 1,795 | 0.0 | 0 | 241 | 65 |
-| `dec_multi_n8_w64` | STREAMS=8, W=64 | 7,915 (320 as RAM) | 3,579 | 0.0 | 0 | 246 | 122 |
+| `dec_w16` | W=16 | 601 (40 as RAM) | 445 | 0.0 | 0 | 332 | 15 |
+| `dec_w64` | W=64 | 885 (40 as RAM) | 494 | 0.0 | 0 | 281 | 26 |
+| `dec_w64_max15` | W=64, MAXLEN=15 | 1,066 (40 as RAM) | 690 | 0.0 | 0 | 290 | 26 |
+| `dec_multi_n4_w64` | STREAMS=4, W=64 | 3,578 (160 as RAM) | 1,984 | 0.0 | 0 | 269 | 86 |
+| `dec_multi_n8_w64` | STREAMS=8, W=64 | 7,147 (320 as RAM) | 3,966 | 0.0 | 0 | 272 | 167 |
 
 - **Vivado**: Vivado 2025.2, part `xczu7ev-ffvc1156-2-e` (ZCU104), out-of-context, placed and routed. Fmax is the lowest of three limits: the worst logic path, 1 / (clock period − WNS); the minimum clock period of the cells used, from the pulse-width checks of the timing report (637 MHz for a RAMB36); and the 775 MHz limit of the clock buffer (DS925, speed grade -2), which an out-of-context run does not contain. BRAM counts RAMB36 tiles (a RAMB18 is 0.5).
 - **Dynamic power** is Vivado's vectorless estimate at the constrained clock.
 - n/a means the run is missing or failed. Parsed CSV files are in [`ppa/results/`](ppa/results/).
 <!-- PPA-TABLE:END -->
 
-All runs used a 2.5 ns clock constraint (400 MHz). The six encoder configurations meet it, from 579 MHz with one lane to 408 MHz with eight. The decoder configurations do not: the single-stream decoders close at 229 to 270 MHz, so constrain the decoder at 4 ns (W=16 or W=64 with 12-bit codes) or 4.5 ns (15-bit codes). The multi-stream decoders close at 241 MHz with four streams and 246 MHz with eight, so use 4.5 ns. At those clocks they return up to 0.96 and 1.97 billion symbols per second. The figures are from place and route only; nothing here has run on a board.
+The goal is 250 MHz or more, and all eleven configurations reach it. Vivado gets a tighter 2.5 ns constraint, so that the reported Fmax is the limit of the design and not of the constraint. The encoder runs at 408 to 579 MHz. The decoder has a feedback loop: the length of one code decides where the next one starts, so that path cannot be pipelined. It closes at 269 to 332 MHz. At those clocks four streams return up to 1.08 billion symbols per second, and eight streams 2.17 billion. The figures are from place and route only; nothing here has run on a board.
 
 ## Run locally
 
